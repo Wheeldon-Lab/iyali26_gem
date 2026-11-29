@@ -2,7 +2,7 @@
 tree. The criteria for changes 1 and 2 (A1 to A6) and for the type (C1 to C6) are met. Of the six for the
 follow-ups, B2 was not met as written (section 10); the user settled it by choosing the type (section 11). No
 decision is open. Committed as `655b9b68` on branch `claude/pytest-performance-analysis-3e0794`;
-pull request to `main`.**
+pull request to `main`. Since 2026-11-28 the documented run distributes by class, not by file (section 12).**
 
 # Shorter pytest runs: results, 2026-11-24
 
@@ -65,7 +65,7 @@ A timing plugin outside the repository wrapped the main operations during the se
 - Root `.venv`: `pytest-xdist` 3.8.0 and `execnet` 2.1.2, the versions pinned in `platform/uv.lock`, installed from
   the local uv cache (`uv pip install --offline`). Nothing else in the environment changed.
 - [platform/AGENTS.md](../../../platform/AGENTS.md): the hand-back run is now
-  `python -m pytest -n 6 --dist loadfile`.
+  `python -m pytest -n 6 --dist loadfile`. On 2026-11-28 this became `--dist loadscope` (section 12).
 
 **Logic.** pytest-xdist sends each test report from a worker to the controller with execnet, which accepts plain
 values only. pytest puts a sub-test's labels into its report unchanged, so `subTest(conflict=some_path)` made the
@@ -218,7 +218,8 @@ The user chose the second: "Add the type too". It is done (section 11).
 - The follow-ups and the type were run in full on six workers only, not serially.
 - A variable named `1` in a model would make the snapshot's sort of terms raise (section 11, third review). No
   model file here has one.
-- The other active line (`gene-essentiality-reactions`, 59 to 74 min serial) was not run with these changes.
+- The other active line (`gene-essentiality-reactions`) was run with these changes on 2026-11-25, on six
+  workers only and on a shared machine (section 12).
 - The hook has no test of its own. The four tests with `Path` labels fail in a parallel run without it.
 
 ## 8. Could it be faster, and how to test it
@@ -506,3 +507,76 @@ Other observations of the reviewer, which I did not rerun:
 | `check_queued.py/.txt` | The queue check of round 2, repeated: the same lines |
 | `head_`, `round2_`, `round3_`, `checked_test_coq9_curation.py` | The helper at HEAD, after change 2, after the follow-ups, and as checked by C1 and C2 |
 | `reviewer/` | The third reviewer's own scripts |
+
+## 12. The other line's suite with these changes (2026-11-25)
+
+Asked by the user ("test.", [TASK.md](TASK.md), section 0, item 7).
+
+**What was run.** The suite of the `gene-essentiality-reactions` line, on a scratch clone of the copy that line's
+own latest serial run used: HEAD `5375132e` plus its 1,279 uncommitted files, as of 2026-11-25 10:52. Only
+`tests/conftest.py` and `tests/test_coq9_curation.py` were replaced, by this branch's versions; that line's own
+versions of both were still the ones of `main` before this change. Same interpreter, flags and
+`IYALI26_RESEARCH_ROOT` as that line's runs, plus `-n 6 --dist loadfile`. Nothing in that line's worktree or in
+its run copies was changed.
+
+| Run | Time | Outcomes |
+| --- | --- | --- |
+| That line's serial run on the same tree, 2026-11-25 | 94.4 min (5,667 s) | 662 passed, 3 failed, 29 skipped, 18 errors, 2,609 sub-tests |
+| That line's serial run one round earlier, 2026-11-24 | 64.3 min (3,856 s) | the same counts, on that round's tree |
+| Six workers with these changes, 2026-11-25 | 25.9 min (1,557 s) | the same for each of the 712 tests; the 2 new tests pass |
+
+- **Saved:** 68.5 min (73 %) against the serial run of the same day, 38.3 min (60 %) against the one of the day
+  before.
+- **Conditions:** both runs of 2026-11-25 shared the machine with other sessions' pytests (two were running when
+  the six-worker run started, one when it ended).
+- **What bounds the run:** one file. `tests/test_fn_rule_corrections.py` (64 tests in 11 classes) takes 25.8 min
+  and stays on one worker, which is 99 % of the run's time. It takes 25.9 min in the serial run too. Spread
+  evenly over six workers, the test time of this run would fill 19.7 min.
+- **Two ways to lift that bound.** One is to split that file, which belongs to the other line; not tried. The
+  other is to distribute by class instead of by file; tested below.
+
+Evidence: `$IYALI26_RESEARCH_ROOT/artifacts/tasks/pytest_runtime_20261124/round5/`. `BASELINE.txt` there names the
+other line's files this comparison rests on.
+
+### Distributing by class instead of by file (night of 2026-11-25)
+
+Asked by the user ("Test by class", [TASK.md](TASK.md), section 0, item 8). `--dist loadscope` keeps each test
+class on one worker, and a module's test functions together, where `--dist loadfile` keeps each file on one
+worker (`xdist/scheduler/loadscope.py`, `_split_scope`, in xdist 3.8.0).
+
+| Suite | By file | By class | Outcomes |
+| --- | --- | --- | --- |
+| This branch (548 tests) | 8.8 min (526 s) | 8.3 min (501 s) | the same for each test |
+| The other line (714 tests) | 22.6 min (1,353 s) | 17.0 min (1,018 s) | the same for each test, also against that line's serial run |
+
+- **Conditions.** All four runs were made in one night, on six workers, with no other pytest on the machine; by
+  file and by class back to back for each suite. Same trees and settings as before: this branch's commit
+  `8f16f582`, and the clone of section 12 for the other line.
+- **The other line.** By class the run is no longer held by one file. Its largest unit is a class of 3.6 min,
+  and the run takes about what its test time needs on six workers (16.5 min).
+- **This branch.** Nothing to gain: no file is large enough to hold the run (the longest takes about 2 min). The
+  0.4 min between the two modes is within what one run varies.
+- **Slower than on 2026-11-24.** This branch's suite took 6.6 min on the idle machine that day and 8.3 to 8.8 min
+  this night, in both modes. The cause was not identified.
+- **Static scan.** Only a file with more than one test class can be split by class: 13 files on the other line, 12
+  of them on this branch. Every file they write goes to a per-test temporary folder. None has module set-up or
+  tear-down or a `global` statement. The one module-level dict they share is only read or deep-copied.
+- **An invalid run came first.** My launcher unset `IYALI26_RESEARCH_ROOT` for this branch's suite. The user's
+  shell profile sets it, so every earlier run had it. 21 tests skipped or failed for that reason alone. The run
+  was repeated with the variable in place (`round6/README.txt`).
+- **Level of evidence.** One run per suite and mode, and the scan. Two classes that only work on the same worker
+  would fail by chance of scheduling, so one passing run does not rule that out; the scan found no such pair.
+
+**The switch (2026-11-28).** Asked "Switch the documented command to by-class distribution?", the user answered:
+"Switch to by class". `platform/AGENTS.md`, the two READMEs and the `curation-change` skill now name
+`python -m pytest -n 6 --dist loadscope`. The explanation says that each test class stays on one worker, because
+a class's tests share the model read in `setUpClass`, and that the classes of one file may run on different
+workers. No test or code changed.
+
+**A second observation, from another session.** On 2026-11-28 the coordinating session of the other line ran that
+line's suite on a newer tree (HEAD `5375132e` plus 1,390 uncommitted files) by file and by class at the same
+time, on four workers each. I compared its two result files: the same outcome for each of the 729 tests. Its
+times, 45 min each, say nothing about the two modes: the runs shared the machine with each other and with two
+builds. Files: `$IYALI26_RESEARCH_ROOT/artifacts/tasks/fn_rerank_20261122/coordinator_checks/pytest_union_20261128/`.
+
+Evidence: `$IYALI26_RESEARCH_ROOT/artifacts/tasks/pytest_runtime_20261124/round6/`.

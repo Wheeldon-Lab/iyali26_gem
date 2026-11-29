@@ -24,6 +24,19 @@ The user, 2026-11-24, in this session:
 5. **The commit.** "Commit the working tree changes with a sensible message." Commit `655b9b68`.
 6. **The pull request.** The user chose "Create PR" in the app: push the branch and open a pull request to `main`
    of `yhong075-sketch/iyali26_gem`.
+7. **The other line (2026-11-25).** Quoting the report's limit that the `gene-essentiality-reactions` line "has
+   not been run with these changes, so its saving is unmeasured", the user wrote: "test." Scope: that line's
+   suite on a scratch clone with this branch's two test files; no edit to that line. Result: REPORT.md,
+   section 12.
+8. **By class (2026-11-25).** Asked "Test distributing by class instead of by file, on both suites?", the user
+   answered: "Test by class". Scope: full runs of both suites with `--dist loadscope`, on scratch copies; no
+   change to the documented command. Result: REPORT.md, section 12.
+9. **The switch (2026-11-28).** Asked "Switch the documented command to by-class distribution?", the user
+   answered: "Switch to by class". Scope: `--dist loadfile` becomes `--dist loadscope` in `platform/AGENTS.md`,
+   `platform/README.md`, `README.md` and the `curation-change` skill, with the explanation reworded; no test
+   or code change.
+10. **The second commit (2026-11-28).** "Commit the working tree changes with a sensible message." It holds
+    items 7 to 9.
 
 In scope:
 
