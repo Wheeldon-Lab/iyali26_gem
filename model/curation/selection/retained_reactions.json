@@ -1,0 +1,17 @@
+{
+  "authorization": "User requested retaining R1172 and SPHPL in the previous reference build pipeline on 2026-09-09",
+  "reference_sha256": "bc2aac8fecd8f2f5f20de7bb3c988bf46b3a5831e525f556498ed51159bc1bee",
+  "reactions": {
+    "R1172": {
+      "construction_source": "data/iyali26.xml",
+      "previous_policy": "Removed as carrier-free HMG-CoA transport between cytosol and mitochondria",
+      "current_status": "Retained by user request; native transport mechanism and carrier GPR remain unconfirmed",
+      "later_decision_20261112": "User reversed this retention for flux on 2026-11-12 (\"Reverse, approve Stage 2\"): with --r1172-hmgcoa-transport-close the reaction stays in the model but is closed to (0, 0) (R1172-HMGCOA-TRANSPORT-CLOSE-20261112, model/reports/r1172_hmgcoa_transport_20261112/). Builds without that flag keep it open. This field is not written into the model; it appears only in the build record."
+    },
+    "SPHPL": {
+      "construction_source": "data/reference_build/curation/gap_fill_prioritized.csv; SPHPL / MNXR188844",
+      "previous_policy": "Skipped as a representation already covered by R730",
+      "current_status": "Retained separately by user request; potential duplication with R730 remains recorded"
+    }
+  }
+}

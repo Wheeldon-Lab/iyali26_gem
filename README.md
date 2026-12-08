@@ -1,18 +1,33 @@
 [![memote tested](https://img.shields.io/badge/memote-tested-blue.svg?style=plastic)](https://mcnaughtonadm.github.io/iyali26)
 
-# iyali26
+# iYali26
 
-A history report will be publicly visible at https://wheeldon-lab.github.io/iyali26_gem.
+Genome-scale metabolic model of *Yarrowia lipolytica* (Wheeldon lab). A memote history report
+is published at https://wheeldon-lab.github.io/iyali26_gem.
 
+The repository has two parts, and the boundary between them is
+[model/model.toml](model/model.toml):
 
-## Usage
+| Folder | For | Start here |
+| --- | --- | --- |
+| [model/](model/) | The biology: the model, curation decisions, evidence, expected behaviour, reports | [model/README.md](model/README.md) |
+| [platform/](platform/) | The tooling that builds, edits and checks the model | [platform/README.md](platform/README.md) |
 
-All `memote` commands have extensive help descriptions.
+Agent and contributor rules are in [AGENTS.md](AGENTS.md).
 
-1. For simple command line testing, check out `memote run -h`.
-2. To generate a pretty report, check out `memote report snapshot -h`.
+## Quick start
 
+```bash
+export IYALI26_RESEARCH_ROOT=/path/to/iyali26_gem_research
+cd platform
+python -m scripts.gem_annotate --research-root "$IYALI26_RESEARCH_ROOT" \
+  --offline --no-solve --coq9-curation metadata --output-model ../model/candidates/NEW_NAME.xml
+python -m pytest -n 6 --dist loadscope
+```
 
+`run.sh` currently stops at its first step. Its default build output is the canonical
+`model/candidates/legacy/model.xml`, which the builder never overwrites. That was already the
+case before the restructure.
 
 ---
 
