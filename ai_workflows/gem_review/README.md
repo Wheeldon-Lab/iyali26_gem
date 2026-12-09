@@ -4,9 +4,12 @@ Read-only review tooling: it searches Europe PMC, extracts verbatim, validated q
 LLM, and writes `review.xlsx`. It never edits a model file; anything it suggests still goes
 through the normal curation flow (`AGENTS.md` §3).
 
-All commands run from `platform/`:
+All commands run from `ai_workflows/`, with the core `platform/` package on `PYTHONPATH`
+(see `../README.md`):
 
 ```
+cd ai_workflows
+export PYTHONPATH=../platform
 uv run python -m gem_review.lit <command> [options]
 ```
 
@@ -22,7 +25,8 @@ uv run python -m gem_review.lit setup
 A short terminal wizard: pick a provider (Anthropic, OpenAI, Google Gemini, Groq, Mistral,
 DeepSeek, OpenRouter, xAI, or a local Ollama), accept or edit the model name, paste the API key
 (input hidden), optionally test it with one tiny call, and it is saved to `platform/.env`
-(git-ignored, owner-only permissions) as `GEM_REVIEW_LLM=provider:model` plus the provider's key
+(git-ignored, owner-only permissions; a follow-up cleanup will move it to `ai_workflows/.env`)
+as `GEM_REVIEW_LLM=provider:model` plus the provider's key
 variable. Every later command reads that file; `--llm provider:model` overrides it for one run.
 Providers marked "not installed" need one command first, which the wizard prints, e.g.
 `uv add 'pydantic-ai-slim[groq]'`.

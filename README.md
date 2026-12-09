@@ -12,6 +12,7 @@ The repository has two parts, and the boundary between them is
 | --- | --- | --- |
 | [model/](model/) | The biology: the model, curation decisions, evidence, expected behaviour, reports | [model/README.md](model/README.md) |
 | [platform/](platform/) | The tooling that builds, edits and checks the model | [platform/README.md](platform/README.md) |
+| [ai_workflows/](ai_workflows/) | LLM-assisted literature review and evidence-pipeline tooling (never writes model XML) | [ai_workflows/README.md](ai_workflows/README.md) |
 
 Agent and contributor rules are in [AGENTS.md](AGENTS.md).
 

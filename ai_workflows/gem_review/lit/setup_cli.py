@@ -36,7 +36,7 @@ def run_setup(*, env_path: Path = ENV_FILE, read: Callable[[str], str] = input,
         return 2
     provider: Provider = PROVIDERS[int(choice) - 1]
     if not is_installed(provider):
-        out(f"{provider.label} is not installed. Run from platform/:\n  uv add 'pydantic-ai-slim[{provider.extra}]'\n"
+        out(f"{provider.label} is not installed. Run from ai_workflows/:\n  uv add 'pydantic-ai-slim[{provider.extra}]'\n"
             "then run setup again.")
         return 2
     model = read(f"Model name [{provider.default_model}]: ").strip() or provider.default_model

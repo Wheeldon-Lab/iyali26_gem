@@ -1,5 +1,8 @@
 """L4 aggregation, L5 verdicts and the backward pass on small in-memory claim sets (no LLM, no model file)."""
 
+import os
+from pathlib import Path
+
 import pytest
 
 from evidence import store
@@ -270,7 +273,12 @@ def test_set_values_serialise_in_a_fixed_order_under_any_hash_seed():
             "LocalizedValue(predicate=Predicate.LOCALIZED_IN, compartments=frozenset({'C_cy','C_mi','C_pe','C_er'})), "
             "'positive', ClaimLevel.LOCALIZATION_DIRECT, method='GFP'); print(c.claim_id)")
     ids = {subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
-                          env={"PYTHONHASHSEED": str(seed), "PYTHONPATH": "."}).stdout for seed in (1, 2, 3, 4)}
+                          env={"PYTHONHASHSEED": str(seed),
+                               "PYTHONPATH": os.pathsep.join([
+                                   str(Path(__file__).resolve().parents[1]),
+                                   str(Path(__file__).resolve().parents[2] / "platform"),
+                               ])}).stdout
+                          for seed in (1, 2, 3, 4)}
     assert len(ids) == 1
 
 

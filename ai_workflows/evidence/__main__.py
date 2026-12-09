@@ -1,4 +1,4 @@
-"""Evidence pipeline CLI (run from platform/).
+"""Evidence pipeline CLI (run from ai_workflows/ with platform/ on PYTHONPATH).
 
     python -m evidence pilot --research-root R [--model M]
     python -m evidence build --research-root R [--model M] [--db PATH] [--report-dir DIR]

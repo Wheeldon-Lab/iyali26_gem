@@ -106,7 +106,7 @@ def readiness(model_string: str) -> str | None:
         return None  # not in our table: let pydantic-ai decide
     if not is_installed(provider):
         return (f"{provider.label} is not installed; run `uv add 'pydantic-ai-slim[{provider.extra}]'` "
-                "from platform/.")
+                "from ai_workflows/.")
     if not key_present(provider):
         return (f"No key for {provider.label}: set {' or '.join(provider.key_vars)} in platform/.env "
                 "(run `python -m gem_review.lit setup`).")
