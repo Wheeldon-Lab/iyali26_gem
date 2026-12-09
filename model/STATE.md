@@ -5,6 +5,89 @@ Codex worktrees, and candidate XMLs that were never committed. -->
 
 # iYali26 项目状态
 
+## 2026-12-08: `staging` 重组 — AI/LLM 代码拆到顶层 `ai_workflows/`（仅工具与文档；无模型、curation 数据或 builder 行为改动；未删除任何文件；分支 `refactor/separate-ai-and-dead-code`，未合并）
+
+**背景。** `staging` 是临时集成分支：PR 从它切出、合回它，最后整体 squash 到 `main`。PR 1
+(`chore/memote-cleanup`, `129d002`, 合并为 `2eb929d`) 修好了 MEMOTE 的模型路径与工作流；该 PR 的
+13.0 % → 55.2 % 是上一轮会话验证的结果，本轮没有重跑 MEMOTE。本条目记录 PR 2。
+
+**Authorization.** 用户在本轮会话中要求：把只服务 AI/LLM 的部分从 `platform/` 拆到顶层
+`ai_workflows/`（以后可独立成库）；删除已确认无用的代码；同步文档和 CI。模型、curation 数据、
+builder 语义都不在范围内。提交与推送另行授权。
+
+**Change**（`git diff` 无 `model/*.xml`、无 `model/curation` 数据行改动）:
+- **移动**（`git mv`，文件内容不变）：`platform/gem_review/` → `ai_workflows/gem_review/`；
+  `platform/evidence/` → `ai_workflows/evidence/`；`test_evidence_{rules,pipeline,eco}.py`、
+  `test_gem_review_lit_*.py`（5 个）与 `tests/evidence_helpers.py` → `ai_workflows/tests/`。
+- **新增** `ai_workflows/{pyproject.toml,uv.lock,conftest.py,README.md}`。`pydantic-ai-slim` 及
+  provider SDK、`cobra`（测试用）只在这里声明；`conftest.py` 把 `../platform` 放进 `sys.path`
+  只为读 `scripts.gem_annotate` 的路径与 curation 辅助函数。
+- **`platform/pyproject.toml`** 去掉 `pydantic-ai-slim`；重新生成 `platform/uv.lock`：逐包核对，
+  只删掉 24 个 AI 相关包（`pydantic-ai-slim`、`openai`、`anthropic`、`google-genai`、`httpx2` 等），
+  保留包的版本一个未变。锁文件 `revision` 3 → 5 是 uv 0.13.9 的格式变化，不是依赖升级。
+- **留在 platform 的**：`scripts/gem_annotate/essentiality_evidence.py`。它是 schema-v2 gate 用的
+  确定性校验代码，不是 LLM 代码，因此不随本次移动。
+- **修好重组后失效的导入**：`scripts/gem_annotate/pipeline.py` 的
+  `scripts.lp_sn12_candidate` → `tools.lipid.lp_sn12_candidate`、
+  `scripts.dfba_new_fn_essentiality` → `tools.dfba_new_fn_essentiality`；
+  `tools.dfba_new_fn_essentiality.main(argv: list[str] | None = None)`。
+- **`tools/update_model.py`**：1574 行缩成 40 行兼容壳，转发到 `scripts.gem_annotate.cli.main`，
+  并自行把 `platform/` 放进 `sys.path`（直接以脚本运行也能解析）。`--resolve-entry-smoke` 仍保留。
+- **删除死代码**：本轮没有删除。初稿曾以「仓库里没有任何 `import`/`grep` 命中」为据删除
+  `scripts/gem_annotate/{add_sbo_terms.py,gap_fill_prioritize.py,README_refactor.md}`、
+  `platform/environment.yml` 和 `platform/hpc/hpcc_dfba_new_fn.slurm`（以及该 slurm 的两处测试断言）。
+  用户追问后逐项复查，五个文件都不满足「已死」的证据标准，已全部恢复：
+  - `gap_fill_prioritize.py` 是 `model/curation/gapfill/gap_fill_prioritized.csv` 的生成者；
+    该 CSV 是已提交的 curation 输入，`main.py` 优先级 6 与 `gaps.py` 都会读它。
+  - `add_sbo_terms.py` 出现在已提交 build provenance 的 `source_sha256` 里；它的 SBO 赋值逻辑
+    现在也写在 `main.py`，属于「被取代且被记录」，不是无引用。
+  - `hpcc_dfba_new_fn.slurm` 是一次已发布 dFBA 运行的可复现记录，钉住 8 个输入 SHA（含 medium）；
+    断言已提交 medium 与脚本钉住值一致的那两个测试是校验，不是陈旧断言。
+  - `environment.yml` 是 builder 的 conda 环境定义（集群上没有 uv 时的安装路径），报告与 STATE 引用过。
+  - `README_refactor.md` 是该包内部模块布局的唯一文档。
+  删除属于「科学/仓库决策」，需要单独授权和逐文件证据，不随本次搬家一起做。
+- **CI**：`pytest-evidence.yml` 改在 `ai_workflows/` 下跑三个确定性测试文件，触发分支加 `staging`；
+  新增 `pytest-gem-review.yml` 跑 `test_gem_review_lit_*.py`（provider 调用全部 mock，不需要 key）。
+- **文档**：根 `README.md`、`AGENTS.md` §1 表格、`platform/README.md`、`gem_review/README.md`、
+  `model/curation/evidence_pipeline/{SPEC.md,reviewer_interface.md,pilot_selection.yaml}` 的路径说明
+  同步更新。`AGENTS.md` §6（essentiality 循环在此线暂停）保持不变：`validate_essential_genes.py`
+  仍没有 `--prepare-agent-cases`。
+
+**Results**（本轮实测）:
+- `ai_workflows/`：`uv run --python 3.12 pytest -q` → 110 passed（evidence 67 + gem_review 43）。
+- 确定性 evidence 三文件在只装 `pydantic`/`pyyaml`/`pytest` 的干净 venv → 67 passed，与 CI 安装集一致。
+- `platform/`（root `.venv`, Python 3.11）：`test_dfba_new_fn_essentiality.py`
+  `test_er_vlcfa_stereochemistry.py` `test_memote_ci.py` `test_recorded_paths.py` → 38 passed，7 subtests。
+- 全量 `platform/tests`（478 个测试）：恢复五个文件后重跑，串行 34 min 39 s，417 passed、
+  38 skipped、9 failed、14 errors、1395 subtests。与「初稿删除」状态（418 passed、8 failed）相比
+  只差 `test_dfba_new_fn_essentiality.py` 那一个测试，见下一条。其余 22 个未通过项都是可归因的
+  既存/环境原因，不是本次改动：未设置 `IYALI26_RESEARCH_ROOT`（CoA protonation 6 项、W29 audit
+  rebuild、lp_sn12 14 个 error 的 frozen fingerprint 检查）与 `docs/lipid_moiety_ledger.md` 缺失
+  （`platform/README.md` 已记录）。抽查三类失败信息确认了原因
+  （`FileNotFoundError .../docs/lipid_moiety_ledger.md`、
+  `RuntimeError: The external research workspace is not configured`、CoA source model unavailable）。
+- **既存失败（与本 PR 无关，本轮定位）**：
+  `test_dfba_new_fn_essentiality.py::test_positive_only_reference_never_implies_negative_labels`
+  断言「当前 `tools/dfba_new_fn_essentiality.py` 的 SHA 出现在 slurm 脚本里」。slurm 是历史运行
+  记录，钉的是旧路径 `$REPO/scripts/dfba_new_fn_essentiality.py` 的 `b3529742…`；`c338af1` 把断言
+  改成 `tools/` 路径时没有同步重钉（当时该文件是 `25f0636d…`，HEAD 是 `46865060…`）。也就是说这条
+  断言自 `c338af1` 起就没有通过过。它不应该用「删掉断言」来处理；正确做法需要单独决定（按新路径重钉
+  slurm，或让测试在 pinned runner 不存在时如实报告/跳过）。
+- `ruff check`（E4/E7/E9/F，line-length 120）通过：`ai_workflows/` 与改动的 platform 文件。
+- `python -c "import scripts.gem_annotate.pipeline"`、`python -m scripts.gem_annotate --help`、
+  `python tools/update_model.py --resolve-entry-smoke` 均通过；
+  `PYTHONPATH=../platform python -m gem_review.lit --help`、`python -m evidence --help` 返回 0。
+- 两个项目 `uv lock --check` 均通过。
+
+**Limits.**
+- 本机没有 `IYALI26_RESEARCH_ROOT`，所以没有重跑完整 build，也没有重跑 MEMOTE。`git diff` 显示
+  没有任何模型 XML 改动，MEMOTE 分数应不变——这是静态判断，不是本轮运行验证。
+- 本条目之前的 2026-11 条目仍按当时的 `platform/evidence/`、`platform/gem_review/` 路径书写，
+  属于历史记录，没有改写。
+- `platform/.env`（provider key，git-ignored）仍在原处；`gem_review` 通过 `PLATFORM_ROOT` 读它，
+  所以行为不变。把它移到 `ai_workflows/.env`、以及把 `gem_review` 里对 `platform/`
+  `pydantic` 等间接依赖再收一遍，是后续清理。
+
 ## 2026-11-24: Shorter pytest runs: test files in parallel and a faster state snapshot (tooling only; committed 655b9b68 on claude/pytest-performance-analysis-3e0794, PR to main)
 
 **Authorization.** The user, 2026-11-24, in this session:
