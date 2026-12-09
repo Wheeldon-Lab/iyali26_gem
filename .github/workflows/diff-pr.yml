@@ -1,13 +1,14 @@
 name: memote-diff
 
-# Memote diff of the PR's model (memote.ini `model`) against the same file on main. The report is
-# attached to the run as an artifact; nothing is published (the repository has no gh-pages branch or
-# Pages site). Versions match memote.yml.
+# Memote diff of the PR's model (memote.ini `model`) against the base branch model (falling back
+# to the staked Guo et al. 2021 root when the path does not yet exist on the base branch). The
+# HTML diff is attached as a workflow artifact and a score table is written to the job summary.
 
 on:
   pull_request:
     branches:
       - main
+      - staging
 
 jobs:
   diff:
@@ -18,32 +19,65 @@ jobs:
       contents: read
 
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-    - name: Set up Python
-      uses: actions/setup-python@v4
-      with:
-        python-version: '3.11'
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip setuptools wheel
-        python -m pip install memote==0.14.0 'depinfo<2' 'numpy<2'
-    - name: Memote diff against main
-      run: |
-        # Only the `model = ...` line (other keys, such as `experimental`, also contain "model").
-        model=$(awk -F '=' '$1 ~ /^[[:space:]]*model[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2}' memote.ini)
-        test -n "$model" && test -f "$model"
-        previous="${RUNNER_TEMP}/main_model.xml"
-        git show "origin/main:${model}" > "$previous"
-        mkdir -p memote-diff
-        # memote tests the two models in parallel workers; GLPK aborted one worker in this MILP test
-        # (run 41006117293) and the pool then waited forever. Both models skip it, so the diff stays fair.
-        memote report diff --skip test_inconsistent_min_stoichiometry \
-          --filename "memote-diff/diff_${GITHUB_SHA}.html" "$model" "$previous"
-    - name: Upload diff report
-      uses: actions/upload-artifact@v4
-      with:
-        name: memote-diff-${{ github.sha }}
-        path: memote-diff/
-        if-no-files-found: error
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install memote==0.17.0
+      - name: Memote diff against base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          # Only the `model = ...` line (other keys can also contain "model").
+          model=$(awk -F '=' '$1 ~ /^[[:space:]]*model[[:space:]]*$/ {gsub(/[[:space:]]/, "", $2); print $2}' memote.ini)
+          test -n "$model" && test -f "$model"
+
+          git fetch --no-tags origin "${BASE_REF}"
+          base_safe="${BASE_REF//\//_}"
+
+          # Use a distinct filename for the baseline so MEMOTE's diff payload never collides
+          # on identical basenames (`iyali26.xml` vs `iyali26.xml`).
+          if git cat-file -e "origin/${BASE_REF}:${model}" 2>/dev/null; then
+            previous="${RUNNER_TEMP}/base_${base_safe}.xml"
+            git show "origin/${BASE_REF}:${model}" > "$previous"
+            base_label="\`${BASE_REF}:${model}\`"
+          elif git cat-file -e "origin/${BASE_REF}:model.xml" 2>/dev/null; then
+            previous="${RUNNER_TEMP}/base_${base_safe}_model.xml"
+            git show "origin/${BASE_REF}:model.xml" > "$previous"
+            base_label="\`${BASE_REF}:model.xml\` (iYli21)"
+          else
+            previous="${RUNNER_TEMP}/base_iyli21.xml"
+            cp model/source/iyli21.xml "$previous"
+            base_label="\`model/source/iyli21.xml\` (iYli21)"
+          fi
+
+          mkdir -p memote-diff
+          report_path="memote-diff/diff_${GITHUB_SHA}.html"
+
+          # memote tests the two models in parallel workers; GLPK aborted one worker in this MILP test
+          # (run 41006117293) and the pool then waited forever. Both models skip it, so the diff stays fair.
+          memote report diff \
+            --solver glpk \
+            --skip test_inconsistent_min_stoichiometry \
+            --filename "$report_path" \
+            "$previous" "$model"
+
+          python platform/ci/memote_summary.py "$report_path" \
+            --base-model "$(basename "$previous")" \
+            --head-model "$(basename "$model")" \
+            --base-label "$base_label" \
+            --head-label "\`PR:${model}\`" \
+            >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload diff report
+        uses: actions/upload-artifact@v4
+        with:
+          name: memote-diff-${{ github.sha }}
+          path: memote-diff/
+          if-no-files-found: error
