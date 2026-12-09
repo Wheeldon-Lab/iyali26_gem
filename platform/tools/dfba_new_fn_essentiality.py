@@ -47,6 +47,7 @@ if str(Path(__file__).resolve().parents[1]) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from scripts.gem_annotate.validate_essential_genes import load_experimental  # noqa: E402
+from scripts.gem_annotate.model_layout import PLATFORM_ROOT  # noqa: E402
 from tools.lipid.lp_sn12_candidate import source_fingerprint  # noqa: E402
 
 
@@ -124,7 +125,6 @@ RESCUE_RESULT_COLUMNS = (
 )
 
 
-from scripts.gem_annotate.model_layout import PLATFORM_ROOT
 class DfbaInfeasibleError(RuntimeError):
     """A pFBA infeasibility with a snapshot of the exact dynamic state."""
 
@@ -1734,8 +1734,8 @@ def parser() -> argparse.ArgumentParser:
     return result
 
 
-def main() -> None:
-    args = parser().parse_args()
+def main(argv: list[str] | None = None) -> None:
+    args = parser().parse_args(argv)
     if args.wt_diagnostic and args.rescue_diagnostic_summary:
         raise SystemExit("WT and rescue diagnostics are mutually exclusive")
     if args.wt_diagnostic or args.rescue_diagnostic_summary:
