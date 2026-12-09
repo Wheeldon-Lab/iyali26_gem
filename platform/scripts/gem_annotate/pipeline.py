@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest["baseline_validation"] = validate_model(baseline, no_solve=args.no_solve)
         candidate = baseline
         if args.lipid == "strict-sn":
-            from scripts.lp_sn12_candidate import CURATION_PATH, build_candidate, source_fingerprint
+            from tools.lipid.lp_sn12_candidate import CURATION_PATH, build_candidate, source_fingerprint
 
             curation = json.loads(CURATION_PATH.read_text())
             if source_sha != curation["source"]["model_sha256"]:
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         write_deterministic_sbml_model(candidate, candidate_path)
         manifest["candidate"] = {"path": str(candidate_path), "sha256": sha256_file(candidate_path)}
         if args.experimental:
-            from scripts.dfba_new_fn_essentiality import main as run_dfba
+            from tools.dfba_new_fn_essentiality import main as run_dfba
 
             command = ["--baseline", str(model_path), "--candidate", str(candidate_path),
                        "--experimental", str(args.experimental.resolve()), "--dynamic-medium", str(args.dynamic_medium.resolve()),
