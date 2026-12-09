@@ -20,7 +20,7 @@ spec describes.
 | B | `code-reviewer` subagent | Code diffs against the `platform/AGENTS.md` rules | `.claude/agents/code-reviewer.md` (on `main`; not yet in this worktree, which is 63 commits behind) | Claude Code |
 | C | Independent audit in the `curation-change` skill | One model change: a verdict per claim in TASK.md/REPORT.md (supported / partially / unsupported / unverified) | `.agents/skills/curation-change/SKILL.md` §5; 134 `AUDIT.md` files under `model/reports/` | Fresh read-only agent briefed by hand |
 
-`platform/gem_review/lit` (Europe PMC → quote-verified claims → logic chains) is an extraction layer, not a
+`ai_workflows/gem_review/lit` (Europe PMC → quote-verified claims → logic chains) is an extraction layer, not a
 reviewer: one agent, no adversarial pass. It is covered in the M0 report as the base for the spec's
 L0–L2.
 

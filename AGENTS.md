@@ -38,6 +38,7 @@ data files are English.
 | Evaluation rules | `model/expected/benchmark.md` |
 | Builder (only writer of model XML) | `platform/scripts/gem_annotate/`, run `python -m scripts.gem_annotate` from `platform/` |
 | Tools and tests | `platform/tools/`, `platform/tests/` |
+| LLM / agent tooling (never writes model XML) | `ai_workflows/` (`gem_review`, `evidence`) |
 | Reference data, ledgers, large outputs | `$IYALI26_RESEARCH_ROOT` (`reference/`, `state/`, `artifacts/tasks/<topic>_<date>/`) |
 
 ## 2. Authorization (needs the user's explicit, current instruction)

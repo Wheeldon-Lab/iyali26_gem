@@ -15,6 +15,10 @@ setting `IYALI26_MODEL_DIR`.
 | `hpc/` | Slurm job scripts. They pin a specific past checkout and keep its old paths. |
 | `ci/` | GitHub Actions helper for memote |
 
+The LLM-assisted literature review and evidence-pipeline tooling lives in
+[`../ai_workflows/`](../ai_workflows/), so this folder stays a deterministic, dependency-light
+curation pipeline.
+
 ## Setup
 
 Python 3.11 or newer. Run every command from this folder (`platform/`) so that `scripts` and
