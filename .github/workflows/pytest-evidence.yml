@@ -1,23 +1,25 @@
 name: evidence-pipeline-tests
 
 # Rule core of the evidence pipeline: deterministic, no LLM, no research workspace, no model file.
-# The full platform suite has failures that predate this job, so only the evidence tests gate merges.
-# memote keeps its own workflows.
+# The evidence code lives in ai_workflows/ so it is isolated from the GEM build; platform/tests
+# keeps the curation and builder tests. memote keeps its own workflows.
 
 on:
   pull_request:
     branches:
       - main
+      - staging
   push:
     branches:
       - main
+      - staging
 
 jobs:
   evidence:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: platform
+        working-directory: ai_workflows
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
