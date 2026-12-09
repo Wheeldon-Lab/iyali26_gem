@@ -1,4 +1,4 @@
-[![memote tested](https://img.shields.io/badge/memote-tested-blue.svg?style=plastic)](https://mcnaughtonadm.github.io/iyali26)
+[![memote tested](https://img.shields.io/badge/memote-tested-blue.svg?style=plastic)](https://wheeldon-lab.github.io/iyali26_gem)
 
 # iYali26
 
@@ -25,9 +25,12 @@ python -m scripts.gem_annotate --research-root "$IYALI26_RESEARCH_ROOT" \
 python -m pytest -n 6 --dist loadscope
 ```
 
-`run.sh` currently stops at its first step. Its default build output is the canonical
-`model/candidates/legacy/model.xml`, which the builder never overwrites. That was already the
-case before the restructure.
+Run a local MEMOTE snapshot on the tracked model (`model/iyali26.xml`, configured in
+[memote.ini](memote.ini)):
+
+```bash
+./run.sh          # uses GLPK by default; pass `gurobi` as $1 if licensed
+```
 
 ---
 
